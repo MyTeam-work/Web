@@ -26,16 +26,12 @@ function toLink(type, value) {
 }
 
 function toForm(d) {
-  const irt = d.pay_irt || {};
   const afn = d.pay_afn || {};
   return {
     shop_name: str(d.shop_name),
     support_text: str(d.support_text),
     webapp_url: str(d.webapp_url),
     shipping_fee: str(d.shipping_fee || 0),
-    default_currency: d.default_currency === 'AFN' ? 'AFN' : 'IRT',
-    toman_per_afn: d.toman_per_afn ? str(d.toman_per_afn) : '',
-    pay_irt: { number: str(irt.number), holder: str(irt.holder), bank: str(irt.bank) },
     pay_afn: { number: str(afn.number), holder: str(afn.holder), bank: str(afn.bank), note: str(afn.note) },
     slides: (d.slides || []).map((s) => ({
       image: s.image || null,
@@ -71,9 +67,6 @@ function toPayload(f) {
     support_text: f.support_text.trim(),
     webapp_url: f.webapp_url.trim() || null,
     shipping_fee: Number(toEnDigits(f.shipping_fee)) || 0,
-    default_currency: f.default_currency,
-    toman_per_afn: f.toman_per_afn.trim() ? Number(toEnDigits(f.toman_per_afn)) : null,
-    pay_irt: pay(f.pay_irt, false),
     pay_afn: pay(f.pay_afn, true),
     slides: f.slides.map((s) => ({
       image: s.image,
@@ -337,8 +330,6 @@ export default function AdminSettings() {
     );
   }
 
-  const noRate = !form.toman_per_afn.trim();
-
   return (
     <div className='shell space-y-4 py-4 pb-safe'>
       {header}
@@ -354,36 +345,10 @@ export default function AdminSettings() {
           value={form.webapp_url}
           onChange={(v) => set('webapp_url', v)}
         />
-        <TextInput label='هزینه ارسال (تومان)' ltr inputMode='numeric' value={form.shipping_fee} onChange={(v) => set('shipping_fee', v)} />
+        <TextInput label='هزینه ارسال (افغانی)' ltr inputMode='numeric' value={form.shipping_fee} onChange={(v) => set('shipping_fee', v)} />
       </Section>
 
-      <Section title='ارز' hint='قیمت پایه همه محصولات به تومان است.'>
-        <Field label='ارز پیش‌فرض'>
-          <select className={inputCls} value={form.default_currency} onChange={(e) => set('default_currency', e.target.value)}>
-            <option value='IRT'>تومان</option>
-            <option value='AFN'>افغانی</option>
-          </select>
-        </Field>
-        <TextInput
-          label='نرخ: هر ۱ افغانی چند تومان؟'
-          ltr
-          inputMode='decimal'
-          hint='بدون نرخ، قیمت افغانی نمایش داده نمی‌شود. مبلغ افغانی به بالا و به مضرب ۱۰ گرد می‌شود.'
-          value={form.toman_per_afn}
-          onChange={(v) => set('toman_per_afn', v)}
-        />
-        {noRate && form.default_currency === 'AFN' ? (
-          <p className='text-xs text-red'>ارز پیش‌فرض افغانی است ولی نرخی ثبت نشده است.</p>
-        ) : null}
-      </Section>
-
-      <Section title='مقصد پرداخت — تومان' hint='شماره کارت یا حسابی که مشتری تومانی به آن واریز می‌کند.'>
-        <TextInput label='شماره کارت' ltr inputMode='numeric' value={form.pay_irt.number} onChange={(v) => setPay('pay_irt', 'number', v)} />
-        <TextInput label='نام دارنده' value={form.pay_irt.holder} onChange={(v) => setPay('pay_irt', 'holder', v)} />
-        <TextInput label='بانک' value={form.pay_irt.bank} onChange={(v) => setPay('pay_irt', 'bank', v)} />
-      </Section>
-
-      <Section title='مقصد پرداخت — افغانی' hint='شماره حساب، کیف پول یا شماره‌ای که مشتری افغانی به آن پرداخت می‌کند.'>
+      <Section title='مقصد پرداخت (افغانی)' hint='شماره حساب، کیف پول یا شماره‌ای که مشتری مبلغ را به آن پرداخت می‌کند.'>
         <TextInput label='شماره حساب / کیف پول' ltr value={form.pay_afn.number} onChange={(v) => setPay('pay_afn', 'number', v)} />
         <TextInput label='نام دارنده' value={form.pay_afn.holder} onChange={(v) => setPay('pay_afn', 'holder', v)} />
         <TextInput label='بانک یا سرویس' value={form.pay_afn.bank} onChange={(v) => setPay('pay_afn', 'bank', v)} />
