@@ -1,4 +1,4 @@
-// Admin: create / edit a product. Prices are plain Toman integers (the server derives Afghani from the rate).
+// Admin: create / edit a product. Prices are plain Afghani integers (Afghanistan only).
 // The product being edited is loaded with adminListProducts({ id }); error texts come from api.js (errorMessage / err.userMessage).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -184,7 +184,7 @@ export default function AdminProductForm() {
     if (form.nameFa.trim().length < 2) errs.nameFa = 'نام محصول باید حداقل ۲ حرف باشد.';
     if (!form.categoryId) errs.categoryId = 'یک دسته انتخاب کنید.';
     const price = parseNumber(form.price);
-    if (!Number.isInteger(price) || price < 1) errs.price = 'قیمت را به تومان و به‌صورت عدد صحیح وارد کنید.';
+    if (!Number.isInteger(price) || price < 1) errs.price = 'قیمت را به افغانی و به‌صورت عدد صحیح وارد کنید.';
     let oldPrice = null;
     if (String(form.oldPrice).trim() !== '') {
       const o = parseNumber(form.oldPrice);
@@ -275,7 +275,7 @@ export default function AdminProductForm() {
     );
   }
 
-  const priceHint = String(form.price).trim() && Number.isFinite(parseNumber(form.price)) ? `${formatNumber(parseNumber(form.price))} تومان` : 'قیمت پایه به تومان است؛ مبلغ افغانی از نرخ تنظیمات محاسبه می‌شود.';
+  const priceHint = String(form.price).trim() && Number.isFinite(parseNumber(form.price)) ? `${formatNumber(parseNumber(form.price))} افغانی` : 'قیمت را به افغانی و به‌صورت عدد وارد کنید.';
 
   return (
     <div className="shell space-y-4 py-4 pb-safe lg:py-8">
@@ -311,7 +311,7 @@ export default function AdminProductForm() {
       <section className="card space-y-4 p-4">
         <h2 className="text-base font-extrabold text-ink">قیمت و موجودی</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="pf-price" label="قیمت (تومان)" error={errors.price} hint={priceHint}>
+          <Field id="pf-price" label="قیمت (افغانی)" error={errors.price} hint={priceHint}>
             <input id="pf-price" className={`${inputCls} ${borderOf(errors.price)}`} inputMode="numeric" dir="ltr" value={form.price} onChange={(e) => set('price', e.target.value)} />
           </Field>
           <Field id="pf-oldPrice" label="قیمت قبل از تخفیف (اختیاری)" error={errors.oldPrice} hint="فقط وقتی بیشتر از قیمت فعلی باشد، تخفیف نمایش داده می‌شود.">
