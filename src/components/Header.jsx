@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Search, ShieldCheck, ShoppingBag, User, X } from 'lucide-react';
-import { ROUTES, useCart, useCurrency, useFavorites, useHome } from '../store.js';
-import { currencyLabel, toFaDigits } from '../lib/fa.js';
+import { ROUTES, useCart, useFavorites, useHome } from '../store.js';
+import { toFaDigits } from '../lib/fa.js';
 
 const ICON_BTN =
   'tap relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-black/5 active:bg-black/10';
@@ -28,7 +28,6 @@ export default function Header() {
   const { shopName, isAdmin, categories } = useHome();
   const { count: cartCount } = useCart();
   const { count: favCount } = useFavorites();
-  const { currency, canUseAfn, toggle } = useCurrency();
   const navigate = useNavigate();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -112,34 +111,6 @@ export default function Header() {
             <Heart className="size-5" aria-hidden="true" />
             <Badge value={favCount} tone="navy" />
           </Link>
-
-          {/* Currency pill: IRT <-> AFN (inactive side hidden on mobile) */}
-          <button
-            type="button"
-            onClick={toggle}
-            disabled={!canUseAfn}
-            aria-label="تغییر واحد پول"
-            title={canUseAfn ? 'تغییر واحد پول' : 'نرخ افغانی هنوز تنظیم نشده است'}
-            className={`tap inline-flex min-h-11 items-center px-1 ${
-              canUseAfn ? '' : 'cursor-not-allowed opacity-50'
-            }`}
-          >
-            <span className="inline-flex items-center rounded-full bg-page p-0.5 text-xs font-bold ring-1 ring-black/5">
-              {['IRT', 'AFN'].map((code) => {
-                const active = code === currency;
-                return (
-                  <span
-                    key={code}
-                    className={`h-8 items-center rounded-full px-3 ${
-                      active ? 'inline-flex bg-navy-700 text-white' : 'hidden text-muted sm:inline-flex'
-                    }`}
-                  >
-                    {currencyLabel(code)}
-                  </span>
-                );
-              })}
-            </span>
-          </button>
 
           <Link to={ROUTES.cart} className={ICON_BTN} aria-label="سبد خرید">
             <ShoppingBag className="size-5" aria-hidden="true" />
