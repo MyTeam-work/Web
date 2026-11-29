@@ -1,4 +1,4 @@
-// Checkout: customer details -> placeOrder -> payment destination (per chosen currency) -> receipt upload.
+// Checkout: customer details -> placeOrder -> payment destination (Afghani) -> receipt upload.
 // All amounts come from the server (Money / pay.amount); the client never converts currencies.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -6,9 +6,12 @@ import { ArrowLeft, CheckCircle2, Copy, ImagePlus, ShoppingBag } from 'lucide-re
 import { errorMessage, placeOrder, prepareImage, submitReceipt } from '../api.js';
 import Img from '../components/Img.jsx';
 import { Price } from '../components/ProductCard.jsx';
-import { ROUTES, clearCart, copyText, haptic, showToast, tg, useCart, useCurrency, useMainButton } from '../store.js';
-import { currencyLabel, formatAmount, toEnDigits, toFaDigits } from '../lib/fa.js';
+import { ROUTES, clearCart, copyText, haptic, tg, useCart, useMainButton } from '../store.js';
+import { formatAmount, toEnDigits, toFaDigits } from '../lib/fa.js';
 import { summarize, useCartProducts } from './Cart.jsx';
+
+// Afghanistan only: the shop works in Afghani.
+const CURRENCY = 'AFN';
 
 const inputCls =
   'h-12 w-full rounded-xl border bg-white px-3 text-base text-ink outline-none transition-colors focus:border-navy-700';
@@ -97,9 +100,8 @@ function receiptErrorMessage(err) {
 
 export default function Checkout() {
   const cart = useCart();
-  const { currency, canUseAfn, set: setCurrency } = useCurrency();
   const { status, map, ready } = useCartProducts(cart.items);
-  const summary = useMemo(() => summarize(cart.items, map, currency), [cart.items, map, currency]);
+  const summary = useMemo(() => summarize(cart.items, map, CURRENCY), [cart.items, map]);
 
   const [stage, setStage] = useState('form'); // 'form' | 'pay' | 'done'
   const [form, setForm] = useState({ name: '', phone: '', address: '', note: '' });
@@ -146,12 +148,9 @@ export default function Checkout() {
     } else if (code === 'INVALID_INPUT') {
       text = 'اطلاعات سبد خرید نیاز به بررسی دارد؛ به سبد بازگردید و دوباره تلاش کنید.';
     } else if (code === 'PAYMENT_UNAVAILABLE') {
-      text = `پرداخت با ${currencyLabel(currency)} هنوز توسط فروشگاه تنظیم نشده است. ارز دیگری را انتخاب کنید یا بعداً تلاش کنید.`;
+      text = 'مقصد پرداخت هنوز توسط فروشگاه تنظیم نشده است. بعداً تلاش کنید.';
     } else if (code === 'TOO_MANY_PENDING') {
       text = 'شما چند سفارش بدون رسید دارید. ابتدا از بخش «سفارش‌های من» برای آن‌ها رسید بفرستید یا منتظر بررسی بمانید.';
-    } else if (code === 'CURRENCY_UNAVAILABLE') {
-      setCurrency('IRT');
-      text = 'قیمت افغانی فعلاً فعال نیست؛ ارز روی تومان گذاشته شد. دوباره ثبت سفارش را بزنید.';
     } else {
       text = errorMessage(err);
     }
@@ -179,7 +178,7 @@ export default function Checkout() {
     try {
       const res = await placeOrder({
         items: cart.items.map((l) => ({ productId: Number(l.productId), qty: l.qty, size: l.size, color: l.color })),
-        currency,
+        currency: CURRENCY,
         name: form.name.trim(),
         phone: toEnDigits(form.phone).trim(),
         address: form.address.trim(),
@@ -267,7 +266,6 @@ export default function Checkout() {
   // ---- stage: pay ----
   if (stage === 'pay' && order) {
     const pay = order.pay;
-    const isAfn = order.currency === 'AFN';
     return (
       <div className="shell py-4 lg:py-8">
         <div className="mx-auto max-w-xl space-y-4">
@@ -282,15 +280,10 @@ export default function Checkout() {
           <section className="card space-y-3 p-4">
             <h2 className="text-base font-extrabold text-ink">پرداخت</h2>
             <p className="text-sm leading-7 text-muted">
-              مبلغ زیر را به {isAfn ? 'حساب افغانی' : 'کارت'} واریز کنید و تصویر رسید را بفرستید. تا ارسال رسید، موجودی کالاها برای شما نگه داشته می‌شود.
+              مبلغ زیر را به حساب زیر واریز کنید و تصویر رسید را بفرستید. تا ارسال رسید، موجودی کالاها برای شما نگه داشته می‌شود.
             </p>
-            <CopyRow label="مبلغ قابل پرداخت" value={String(pay.amount)} shown={formatAmount(pay.amount, order.currency)} />
-            <CopyRow
-              label={isAfn ? 'شماره حساب / کیف پول' : 'شماره کارت'}
-              value={String(pay.number)}
-              shown={toFaDigits(pay.number)}
-              ltr
-            />
+            <CopyRow label="مبلغ قابل پرداخت" value={String(pay.amount)} shown={formatAmount(pay.amount, CURRENCY)} />
+            <CopyRow label="شماره حساب / کیف پول" value={String(pay.number)} shown={toFaDigits(pay.number)} ltr />
             {pay.holder && (
               <p className="text-sm text-ink">
                 <span className="text-muted">به نام: </span>
@@ -375,7 +368,7 @@ export default function Checkout() {
                 onChange={(e) => setField('name', e.target.value)}
               />
             </Field>
-            <Field id="co-phone" label="شماره تماس" error={errors.phone} hint="برای هماهنگی ارسال، مثلاً ۰۹۱۲۳۴۵۶۷۸۹">
+            <Field id="co-phone" label="شماره تماس" error={errors.phone} hint="برای هماهنگی ارسال، مثلاً ۰۷۰۱۲۳۴۵۶۷">
               <input
                 id="co-phone"
                 className={`${inputCls} ${errors.phone ? 'border-red' : 'border-black/10'}`}
@@ -411,32 +404,9 @@ export default function Checkout() {
             </Field>
           </section>
 
-          <section className="card space-y-3 p-4">
-            <h2 className="text-base font-extrabold text-ink">واحد پرداخت</h2>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="واحد پرداخت">
-              {['IRT', 'AFN'].map((code) => {
-                const disabled = code === 'AFN' && !canUseAfn;
-                const active = currency === code;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    disabled={disabled}
-                    onClick={() => setCurrency(code)}
-                    className={`tap flex min-h-14 flex-col items-center justify-center rounded-xl border px-3 text-sm font-bold transition-colors ${
-                      active ? 'border-navy-700 bg-navy-700 text-white' : 'border-black/10 bg-white text-ink'
-                    } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
-                  >
-                    {currencyLabel(code)}
-                    {disabled && <span className="text-[11px] font-normal">نرخ ثبت نشده</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs leading-6 text-muted">مبلغ نهایی و مقصد پرداخت بعد از ثبت سفارش نمایش داده می‌شود.</p>
-          </section>
+          <p className="px-1 text-xs leading-6 text-muted">
+            همه قیمت‌ها به افغانی است. مبلغ نهایی و مقصد پرداخت بعد از ثبت سفارش نمایش داده می‌شود.
+          </p>
         </div>
 
         <aside className="card p-4 lg:sticky lg:top-24">
