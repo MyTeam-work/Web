@@ -10,21 +10,29 @@ export function toUnix(value) {
   return Math.floor(ms / 1000);
 }
 
+// Default shop categories (created when missing, sort order kept in sync).
+const DEFAULT_CATEGORIES = [
+  { slug: 'women', nameFa: 'زنانه', sortOrder: 1 },
+  { slug: 'men', nameFa: 'مردانه', sortOrder: 2 },
+  { slug: 'kids', nameFa: 'طفلانه', sortOrder: 3 },
+  { slug: 'bags', nameFa: 'کیف', sortOrder: 4 },
+  { slug: 'shoes', nameFa: 'کفش', sortOrder: 5 },
+  { slug: 'jewelry', nameFa: 'زیورآلات', sortOrder: 6 },
+  { slug: 'accessories', nameFa: 'اکسسوری', sortOrder: 7 },
+];
+
 let seeded = false;
 
-// Safe to call on every request: seeds categories and the admin id once.
+// Safe to call on every request: seeds categories and the admin id once per start.
 export async function ensureSeed() {
   if (seeded) return;
-  const existing = await db.$count(categories);
-  if (existing === 0) {
-    await db
-      .insert(categories)
-      .values([
-        { slug: 'women', nameFa: 'زنانه', sortOrder: 1 },
-        { slug: 'men', nameFa: 'مردانه', sortOrder: 2 },
-        { slug: 'accessories', nameFa: 'اکسسوری', sortOrder: 3 },
-      ])
-      .run();
+  for (const c of DEFAULT_CATEGORIES) {
+    const row = await db.select().from(categories).where(eq(categories.slug, c.slug)).get();
+    if (!row) {
+      await db.insert(categories).values(c).run();
+    } else if (row.sortOrder !== c.sortOrder) {
+      await db.update(categories).set({ sortOrder: c.sortOrder }).where(eq(categories.slug, c.slug)).run();
+    }
   }
   await db
     .insert(settings)
