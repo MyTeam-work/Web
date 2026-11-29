@@ -4,6 +4,7 @@ import { and, asc, desc, eq } from 'sdk/db';
 import { products, categories } from '../schema.js';
 import { getSettings, getMoneyConverter, normalizeCurrency } from '../lib/settings.js';
 import { isAdmin } from '../lib/auth.js';
+import { ensureSeed } from '../lib/db.js';
 
 const MAX_SLIDES = 10;
 const MAX_PROMOS = 2;
@@ -135,6 +136,14 @@ function coverByCategory(recentRows) {
 }
 
 export default async function (input, ctx) {
+  // First call creates the default categories (women / men / accessories).
+  // A seeding failure must never break the home page.
+  try {
+    await ensureSeed();
+  } catch (e) {
+    console.error('ensureSeed failed:', e && e.message);
+  }
+
   const newest = [desc(products.createdAt), desc(products.id)];
   const [settings, money, cats, featuredRows, newRows, recentRows] = await Promise.all([
     getSettings(),
