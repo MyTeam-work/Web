@@ -4,12 +4,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { getHome } from './api.js';
-import { CURRENCIES, isCurrencyCode } from './lib/fa.js';
+import { CURRENCIES } from './lib/fa.js';
 
 const KEYS = {
   cart: 'shop.cart.v1',
   favorites: 'shop.favorites.v1',
-  currency: 'shop.currency.v1',
 };
 const MAX_CART_LINES = 30;
 const MAX_QTY = 20;
@@ -70,16 +69,10 @@ function loadFavorites() {
   return out.slice(0, MAX_FAVORITES);
 }
 
-function loadCurrencyChoice() {
-  const raw = readJSON(KEYS.currency, null);
-  return isCurrencyCode(raw) ? raw : null;
-}
-
 // ---------- core store ----------
 let state = {
   cart: loadCart(),
   favorites: loadFavorites(),
-  currencyChoice: loadCurrencyChoice(),
   home: { status: 'idle', data: null, error: null },
   toast: null,
 };
@@ -228,45 +221,31 @@ export function useHome() {
 }
 
 // ---------- currency ----------
-function computeCurrency(choice, home) {
-  const cfg = home.data && home.data.currency;
-  const canUseAfn = Boolean(cfg && typeof cfg.tomanPerAfn === 'number' && cfg.tomanPerAfn > 0);
-  let code = choice ?? (cfg && cfg.default) ?? 'IRT';
-  if (!isCurrencyCode(code)) code = 'IRT';
-  if (code === 'AFN' && home.status === 'ready' && !canUseAfn) code = 'IRT';
-  return { currency: code, canUseAfn };
-}
+// Afghanistan only: the shop always works in Afghani. The API is kept so
+// existing components (Cart, ProductCard, admin pages) keep working unchanged.
+const CURRENCY_INFO = Object.freeze({
+  currency: 'AFN',
+  label: CURRENCIES.AFN.label, // 'افغانی'
+  canUseAfn: true,
+  set: () => {},
+  toggle: () => {},
+});
 
-/** Effective currency right now ('IRT' | 'AFN'), usable outside React. */
+/** Effective currency (always 'AFN'), usable outside React. */
 export function getCurrency() {
-  return computeCurrency(state.currencyChoice, state.home).currency;
+  return 'AFN';
 }
 
-export function setCurrency(code) {
-  if (!isCurrencyCode(code)) return;
-  writeJSON(KEYS.currency, code);
-  setState({ currencyChoice: code });
+export function setCurrency() {
+  /* single currency: nothing to change */
 }
 
 export function toggleCurrency() {
-  const { canUseAfn } = computeCurrency(state.currencyChoice, state.home);
-  if (!canUseAfn) return;
-  setCurrency(getCurrency() === 'IRT' ? 'AFN' : 'IRT');
+  /* single currency: nothing to toggle */
 }
 
 export function useCurrency() {
-  const choice = useSyncExternalStore(subscribe, () => state.currencyChoice);
-  const home = useSyncExternalStore(subscribe, () => state.home);
-  return useMemo(() => {
-    const { currency, canUseAfn } = computeCurrency(choice, home);
-    return {
-      currency, // 'IRT' | 'AFN'
-      label: CURRENCIES[currency].label, // 'تومان' | 'افغانی'
-      canUseAfn, // false when the admin has not set the rate
-      set: setCurrency,
-      toggle: toggleCurrency,
-    };
-  }, [choice, home]);
+  return CURRENCY_INFO;
 }
 
 // ---------- toast ----------
